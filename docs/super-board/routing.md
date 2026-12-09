@@ -6,9 +6,10 @@ Pick the path by what you have. Every path ends in tickets. Then the number of t
 
 | You have | Do this |
 |---|---|
-| A clear idea | `/grill-me` → `/to-spec` → `/to-tickets` |
+| A problem statement, PRD, or feature idea | `/super-plan` (clarify → spec → tracer-bullet tickets on Backlog) |
+| A clear idea (with Matt Pocock skills) | `/grill-me` → `/to-spec` → `/to-tickets` |
 | A big, foggy idea, too big for one session | `/wayfinder` → `/to-spec` → `/to-tickets` |
-| Bugs and errors | `/super-collect` → findings doc → `/to-spec` → `/to-tickets` |
+| Bugs and errors | `/super-collect` → findings doc → `/super-plan` (or `/to-spec` → `/to-tickets`) |
 
 - `/grill-me` asks you hard questions until the idea is sharp.
 - `/wayfinder` settles the big decisions over many sessions. When the way is clear, it hands off to `/to-spec`.

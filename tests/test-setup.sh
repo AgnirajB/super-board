@@ -310,14 +310,14 @@ for h in claude codex opencode; do
   OUT=$(python3 "$SETUP" check --root "$WORK/bare" || true)
   echo "$OUT" | q '.host_errors == {}' || fail "host $h must be accepted: $OUT"
 done
-printf '{"host":"gemini"}' > "$H/b.json"
+printf '{"host":"unknown-host"}' > "$H/b.json"
 OUT=$(python3 "$SETUP" check --root "$WORK/bare" || true)
-echo "$OUT" | q '.green == false and (.host_errors | to_entries | .[0].value | test("gemini"))' \
-  || fail "host gemini must be flagged: $OUT"
+echo "$OUT" | q '.green == false and (.host_errors | to_entries | .[0].value | test("unknown-host"))' \
+  || fail "host unknown-host must be flagged: $OUT"
 TXT=$(python3 "$SETUP" check --root "$WORK/bare" --text || true)
-echo "$TXT" | grep -q "✗ .*b.json.*gemini" || fail "text report must name the bad host: $TXT"
+echo "$TXT" | grep -q "✗ .*b.json.*unknown-host" || fail "text report must name the bad host: $TXT"
 python3 "$SETUP" fix --root "$WORK/bare" --no-helpers >/dev/null || true
-q '.host == "gemini"' "$H/b.json" || fail "fix must not guess over a set host: $(cat "$H/b.json")"
+q '.host == "unknown-host"' "$H/b.json" || fail "fix must not guess over a set host: $(cat "$H/b.json")"
 # A non-Claude host keeps merge_policy.default unset (merges by hand, #47); claude gets "auto".
 for h in codex opencode; do
   printf '{"host":"%s"}' "$h" > "$H/b.json"

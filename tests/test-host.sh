@@ -15,7 +15,11 @@ host() { env -i PATH="$PATH" "$@" bash "$S"; }
 [ "$(host SUPER_BOARD_HOST=codex)" = codex ] || fail 'override forces codex'
 [ "$(host SUPER_BOARD_HOST=claude CODEX_THREAD_ID=01a1)" = claude ] || fail 'override beats the env'
 [ "$(host SUPER_BOARD_HOST=opencode)" = opencode ] || fail 'override accepts opencode'
-rc=0; host SUPER_BOARD_HOST=gemini >/dev/null 2>&1 || rc=$?
+[ "$(host SUPER_BOARD_HOST=gemini)" = gemini ] || fail 'override accepts gemini'
+[ "$(host SUPER_BOARD_HOST=hybrid)" = hybrid ] || fail 'override accepts hybrid'
+[ "$(host GEMINI_CLI=1)" = gemini ] || fail 'GEMINI_CLI=1 means gemini'
+[ "$(host ANTIGRAVITY_SESSION=1)" = gemini ] || fail 'ANTIGRAVITY_SESSION=1 means gemini'
+rc=0; host SUPER_BOARD_HOST=unknown-host >/dev/null 2>&1 || rc=$?
 [ "$rc" = 64 ] || fail "bad override exits 64, got $rc"
 
 # No sign and no override: empty stdout, a hint on stderr, exit 65 — never a guessed claude.
@@ -42,10 +46,12 @@ nohost AGENT=1                                 # OpenCode sets it, but so do oth
 # Config `host` (top-level key): used only when no override and no env sign is present.
 T=$(mktemp -d); trap 'rm -f "$ERR"; rm -rf "$T"' EXIT
 printf '{"host":"codex"}' > "$T/codex.json"
+printf '{"host":"hybrid"}' > "$T/hybrid.json"
 printf '{"worker_backend":"workflow"}' > "$T/none.json"
-printf '{"host":"gemini"}' > "$T/bad.json"
+printf '{"host":"unknown-host"}' > "$T/bad.json"
 cfg() { local f=$1; shift; env -i PATH="$PATH" "$@" bash "$S" --config "$f"; }
 [ "$(cfg "$T/codex.json")" = codex ] || fail 'config host codex prints codex'
+[ "$(cfg "$T/hybrid.json")" = hybrid ] || fail 'config host hybrid prints hybrid'
 [ "$(cfg "$T/codex.json" CLAUDECODE=1)" = claude ] || fail 'an env sign beats config host'
 [ "$(cfg "$T/codex.json" SUPER_BOARD_HOST=opencode)" = opencode ] || fail 'override beats config host'
 for f in none missing; do
