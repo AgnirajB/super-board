@@ -203,12 +203,12 @@ Exploring the codebase revealed concrete areas that need cleanup or extension be
 
 ---
 
-## 5. Decisions to Confirm Before Implementation
+## 5. Confirmed Decisions
 
-Before writing any code, clarify these 5 preferences so Phase 1–4 match your exact workflow:
+All five design decisions have been confirmed and feed directly into [ARCHITECTURE_AND_EXECUTION_PLAN.md](ARCHITECTURE_AND_EXECUTION_PLAN.md):
 
-1. **Primary Agent Host(s):** Which runtime(s) will you primarily run the factory on — Claude Code, Codex CLI, Gemini/Antigravity, or a hybrid?
-2. **Primary Tech Stack(s):** What languages/frameworks will your factory build most often (e.g., Python/FastAPI, TypeScript/Next.js, Go, mobile, full-stack)?
-3. **State Store Preference:** Keep **GitHub Projects v2 + GitHub Issues** as the durable state machine (recommended — already built and zero-infra), or also support a local/offline file-based board mode for private experiments?
-4. **Autonomy Level:** Start with human-approved merges (`merge_policy.default: "human"`) or auto-merge on green `verify_commands` with the 400-line / money / auth / destructive-schema human gates?
-5. **External Skill Packs:** Do you want to install and rely on `mattpocock/skills` + `cloudflare/security-audit-skill`, or make your fork 100% self-contained with built-in fallbacks?
+1. **Primary Agent Host(s):** **Hybrid** — Claude Code, Codex CLI, and Gemini/Antigravity (with per-lane routing and quota fallback).
+2. **Primary Tech Stack(s):** **Python, FastAPI, TypeScript, Next.js, React, Streamlit, Fullstack.**
+3. **State Store Preference:** **GitHub Issues + GitHub Projects v2** as the durable state machine.
+4. **Autonomy Level (Recommended & Adopted):** **Graduated Branch-Based Autonomy** — start every new repo with `merge_policy.default: "human"` for the first 3–5 cards, then graduate to auto-merge into `staging` on green `verify_commands` (≤ 400 lines, with `always_human` gates for money, auth, destructive schema, CI/infra, and secrets) while keeping `staging → main` (prod) always human-gated.
+5. **External Skill Packs:** **Approved** — keep `mattpocock/skills`, `cloudflare/security-audit-skill`, `ponytail`, and `impeccable` as supported external skills, extended with Python/FastAPI/Streamlit testing skills in the readiness registry.
