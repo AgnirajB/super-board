@@ -19,21 +19,17 @@ on missing requirements and recheck each conditional helper before use.
 
 ## Auth bootstrap — auto-discover, never ask
 
-Before iter 1, resolve a test login. **Never ask the user; discover or create.** Order:
+Before iter 1, resolve a test login using `qa.auth_bootstrap` from the board config (or auto-discover). **Never ask the user; discover or create.** Order:
 
-1. **Cached creds** at `.claude/settings.local.json` `.e2e.user` / `.e2e.pass` — use them as-is.
-2. **Env-file fallback** — read in order: `.env.production.local`, `.env.local`, `.env`. Pull `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`. If both present, auto-create `e2e-test@<owner-domain>` (owner from `git config user.email` domain, fallback `erictech.ca`) via:
-   ```bash
-   curl -sS -X POST "$SUPABASE_URL/auth/v1/admin/users" \
-     -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
-     -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
-     -H "Content-Type: application/json" \
-     -d "{\"email\":\"$E2E_USER\",\"password\":\"$E2E_PASS\",\"email_confirm\":true,\"user_metadata\":{\"role\":\"e2e-test\",\"created_by\":\"super-qa-bootstrap\"}}"
-   ```
-   Generate a 24-char random password (`openssl rand -base64 24 | tr -d '/+=' | cut -c1-24`). Save to `.claude/settings.local.json` `.e2e` so the next run skips bootstrap. Verify by logging in (`POST /auth/v1/token?grant_type=password` returns access_token).
-3. **Unauth-only fallback** — if neither cached creds nor env-file admin key exist, log "no admin key — restricting to public routes" and proceed with `/login`, `/signup`, `/forgot-password` only. Do NOT halt.
+1. **Configured strategy (`qa.auth_bootstrap.strategy`):**
+   - `"none"` — proceed unauthenticated (or test public/local routes without login).
+   - `"script"` — run `qa.auth_bootstrap.script` (repo-local helper) to obtain test credentials or session cookies.
+   - `"env-login"` — read test credentials from `.claude/settings.local.json` `.e2e` or env check, and authenticate against `qa.auth_bootstrap.login_url`.
+   - `"supabase"` — opt-in legacy path: read `.env.production.local`, `.env.local`, or `.env` for `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`, auto-create `e2e-test@<owner-domain>` (domain from `git config user.email`, fallback `example.test`), save to `.claude/settings.local.json` `.e2e`, and verify token login.
+2. **Cached creds** at `.claude/settings.local.json` `.e2e.user` / `.e2e.pass` — use them as-is when no explicit strategy overrides them.
+3. **Unauth-only fallback** — if no auth strategy or creds exist, log "no test auth configured — restricting to public routes" and proceed with public/unauthenticated routes only. Do NOT halt.
 
-The bootstrap is **non-interactive**. If the curl returns an existing-user error (`User already registered`), reset the password via the same admin endpoint and continue. Save creds either way.
+The bootstrap is **non-interactive**. Save generated test creds to `.claude/settings.local.json` `.e2e` so subsequent runs skip bootstrap.
 
 ## QA loop state board — GitHub Project as the state store
 
@@ -141,8 +137,7 @@ The queue is **append-only at the back** during normal exploration. The user
 can hand-edit it to reorder (turn BFS into DFS for one branch, push something
 to the front, etc.). The skill respects whatever the user wrote.
 
-The seed is `client/src/routes.ts` — every static route becomes a `[ ]`
-entry under "Level 0".
+The seed is discovered from the project's `stack_profile` (e.g., Next.js `app/**/page.tsx` or `pages/**`, React `src/routes/**`, Streamlit `app.py` + `pages/*.py`, FastAPI `APIRouter` endpoints, or `qa.route_seed` in config) — every static route becomes a `[ ]` entry under "Level 0".
 
 ## Findings land in clear GitHub Issues, NOT in markdown
 

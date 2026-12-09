@@ -67,6 +67,19 @@ DEFAULT_ALWAYS_HUMAN = {
         "paths": [],
         "keywords": ["drop table", "drop column", "truncate table", "rename column", "drop schema"],
     },
+    "infra_ci": {
+        "labels": ["infra", "ci", "deploy"],
+        "paths": [
+            ".github/workflows/**",
+            "**/Dockerfile",
+            "**/Dockerfile.*",
+            "**/docker-compose*.yml",
+            "**/docker-compose*.yaml",
+            "**/terraform/**",
+            "**/*.tf",
+        ],
+        "keywords": [],
+    },
 }
 DEFAULT_MIGRATION_GLOBS = [
     "supabase/migrations/**", "prisma/migrations/**", "drizzle/**",

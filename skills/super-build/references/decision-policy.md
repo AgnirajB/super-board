@@ -36,6 +36,7 @@ column is the skill to invoke.
 | Prove a claim before calling work done | `verification-before-completion` |
 | Decide *which kind* of test a change needs | `testing-strategy` |
 | Write a unit or integration test (TS/JS) | `vitest` |
+| Write a unit, FastAPI TestClient, or Streamlit AppTest test (Python) | `pytest` (with `streamlit.testing.v1.AppTest` for Streamlit) |
 | Write a browser e2e spec | `playwright-best-practices` |
 
 The last four have no equivalent in the Matt Pocock pack and are kept as-is.

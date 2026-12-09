@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "profiles": {
+    "python-fastapi": {
+      "label": "Python / FastAPI",
+      "detect_files": ["pyproject.toml", "requirements.txt", "setup.py", "uv.lock", "poetry.lock"],
+      "detect_deps": ["fastapi", "uvicorn", "starlette", "pydantic"],
+      "verify_commands": [
+        "ruff check .",
+        "pytest"
+      ],
+      "optional_verify_commands": [
+        "mypy ."
+      ],
+      "test_mechanics": ["pytest"],
+      "localization_ladder": [
+        "1. Pure Python function/service unit test (pytest)",
+        "2. FastAPI TestClient / httpx.AsyncClient integration test with test DB (pytest)",
+        "3. Live HTTP / OpenAPI contract smoke check",
+        "4. External third-party service -> file a mock/contract gap"
+      ],
+      "route_seeds": ["**/routers/**/*.py", "**/routes/**/*.py", "**/api/**/*.py", "main.py", "app/main.py"],
+      "migration_globs": ["alembic/versions/**", "**/migrations/*.sql"]
+    },
+    "ts-nextjs-react": {
+      "label": "TypeScript / Next.js / React",
+      "detect_files": ["package.json", "tsconfig.json", "next.config.js", "next.config.mjs", "next.config.ts"],
+      "detect_deps": ["next", "react", "react-dom", "typescript"],
+      "verify_commands": [
+        "npm run typecheck",
+        "npm test",
+        "npm run build"
+      ],
+      "optional_verify_commands": [
+        "npm run lint"
+      ],
+      "test_mechanics": ["vitest", "playwright-best-practices"],
+      "localization_ladder": [
+        "1. Pure TS function / hook unit test (vitest)",
+        "2. Component or API route integration test (vitest + Testing Library)",
+        "3. Real browser E2E test (playwright)",
+        "4. External third-party service -> file a mock/contract gap"
+      ],
+      "route_seeds": ["app/**/page.tsx", "src/app/**/page.tsx", "pages/**/*.tsx", "src/routes/**"],
+      "migration_globs": ["prisma/migrations/**", "drizzle/**", "supabase/migrations/**"]
+    },
+    "streamlit": {
+      "label": "Python / Streamlit",
+      "detect_files": ["pyproject.toml", "requirements.txt", "app.py", "streamlit_app.py", ".streamlit/config.toml"],
+      "detect_deps": ["streamlit"],
+      "verify_commands": [
+        "ruff check .",
+        "pytest"
+      ],
+      "optional_verify_commands": [
+        "mypy ."
+      ],
+      "test_mechanics": ["pytest", "playwright-best-practices"],
+      "localization_ladder": [
+        "1. Pure Python logic / data transform unit test (pytest)",
+        "2. Headless Streamlit widget & state test (streamlit.testing.v1.AppTest via pytest)",
+        "3. Real browser visual/layout E2E test (playwright)",
+        "4. External third-party service -> file a mock/contract gap"
+      ],
+      "route_seeds": ["app.py", "streamlit_app.py", "pages/*.py"],
+      "migration_globs": ["alembic/versions/**", "**/migrations/*.sql"]
+    },
+    "fullstack": {
+      "label": "Fullstack (Python backend + TS/Next.js/React or Streamlit frontend)",
+      "detect_files": ["pyproject.toml", "requirements.txt", "package.json"],
+      "detect_deps": [],
+      "verify_commands": [
+        "ruff check . && pytest",
+        "npm run typecheck && npm test && npm run build"
+      ],
+      "optional_verify_commands": [],
+      "test_mechanics": ["pytest", "vitest", "playwright-best-practices"],
+      "localization_ladder": [
+        "1. Pure backend (pytest) or frontend (vitest) unit test",
+        "2. FastAPI TestClient / Next.js API or Streamlit AppTest integration test",
+        "3. Cross-boundary real browser E2E test against running backend + frontend (playwright)",
+        "4. External third-party service -> file a mock/contract gap"
+      ],
+      "route_seeds": ["**/routers/**/*.py", "app/**/page.tsx", "src/app/**/page.tsx", "pages/*.py"],
+      "migration_globs": ["alembic/versions/**", "prisma/migrations/**", "drizzle/**", "supabase/migrations/**", "**/migrations/*.sql"]
+    },
+    "generic": {
+      "label": "Generic repository",
+      "detect_files": [],
+      "detect_deps": [],
+      "verify_commands": [],
+      "optional_verify_commands": [],
+      "test_mechanics": [],
+      "localization_ladder": [
+        "1. Call the module directly (unit)",
+        "2. Wire real collaborators (integration)",
+        "3. Drive the real interface/browser (e2e)",
+        "4. External third-party service -> file a mock/contract gap"
+      ],
+      "route_seeds": [],
+      "migration_globs": ["**/migrations/*.sql", "alembic/versions/**", "prisma/migrations/**", "drizzle/**", "supabase/migrations/**"]
+    }
+  }
+}

@@ -30,9 +30,9 @@ REGISTRY = {
                'testing-strategy', 'mattpocock-skills:code-review', 'pr-security-review'],
         'review': ['mattpocock-skills:code-review', 'mattpocock-skills:codebase-design']},
     'conditional': {
-        'build': ['vitest', 'playwright-best-practices', 'testing-strategy',
+        'build': ['vitest', 'pytest', 'streamlit-apptest', 'playwright-best-practices', 'testing-strategy',
                   'mattpocock-skills:resolving-merge-conflicts', 'mattpocock-skills:domain-modeling'],
-        'qa': ['mattpocock-skills:ask-matt', 'vitest', 'playwright-best-practices'], 'review': []},
+        'qa': ['mattpocock-skills:ask-matt', 'vitest', 'pytest', 'streamlit-apptest', 'playwright-best-practices'], 'review': []},
     'optional': {'build': [], 'qa': ['security-audit'], 'review': ['ponytail:ponytail-review']},
     'aliases': {'mattpocock-skills': ['diagnosing-bugs', 'tdd', 'implement', 'codebase-design', 'code-review',
                                    'resolving-merge-conflicts', 'domain-modeling', 'ask-matt', 'to-spec', 'to-tickets', 'implement-spec', 'improve-codebase-architecture'],
@@ -40,7 +40,7 @@ REGISTRY = {
     'fallbacks': {'ponytail:ponytail': {'id': 'simplest-solution-first', 'source': POLICY + '#simplest-solution-first'},
                   'ponytail:ponytail-review': {'id': 'over-engineering-ladder', 'source': 'skills/super-review/SKILL.md#over-engineering'}},
 }
-CORE = ['super-board', 'super-build', 'super-qa', 'super-review', 'super-collect', 'visual', 'git-sync', 'ui-refine-loop', 'pr-security-review']
+CORE = ['super-plan', 'super-board', 'super-build', 'super-qa', 'super-review', 'super-collect', 'visual', 'git-sync', 'ui-refine-loop', 'pr-security-review']
 LANES = ['build', 'qa', 'review']
 NAME = re.compile(r'[a-zA-Z0-9][a-zA-Z0-9._-]*(?::[a-zA-Z0-9][a-zA-Z0-9._-]*)?\Z')
 INTERACTIVE = {'grilling', 'shape', 'clarify', 'mattpocock-skills:grilling', 'mattpocock-skills:shape', 'mattpocock-skills:clarify'}

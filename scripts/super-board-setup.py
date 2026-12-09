@@ -10,6 +10,7 @@ so step 1 (Checks) can say "Fixed for you" without asking anything.
     super-board-setup.py migrate-config <config.json> [--dry-run]     old config keys → v3 keys
     super-board-setup.py names   [--root DIR]                          two board-name suggestions
     super-board-setup.py branch  [--root DIR]                          branches, deploy source, recommendation
+    super-board-setup.py detect-stack [--root DIR]                     auto-detect stack profile & verify commands
     super-board-setup.py board-rank    --owner O                       the user's boards, best column match first
     super-board-setup.py board-migrate (--config C | --owner O --number N --repo R) [--qa-all] [--prune-empty] [--root DIR] [--dry-run]
                                                                        columns + labels + Skipped → Done
@@ -59,7 +60,7 @@ import subprocess
 import sys
 
 COLUMNS = ["Backlog", "Ready", "Building", "QA", "Review", "Blocked", "Done"]
-HOSTS = ("claude", "codex", "opencode")  # config `host`; super-board-host.sh accepts the same
+HOSTS = ("claude", "codex", "opencode", "gemini", "hybrid")  # config `host`; super-board-host.sh accepts the same
 LABELS = {
     "qa": ("0e8a16", "Test what exists; skips Building (super-board)"),
     "bug": ("d73a4a", "Something is broken; built, tested, reviewed (super-board)"),
@@ -71,9 +72,9 @@ OLD_LABELS = {
     "bug-fix": "bug", "bugfix": "bug", "type:bug": "bug", "kind:bug": "bug",
     "qa-only": "qa", "type:qa": "qa", "kind:qa": "qa",
 }
-SKILLS = ["super-board", "super-build", "super-qa", "super-review", "super-collect", "visual", "git-sync", "ui-refine-loop", "pr-security-review"]
+SKILLS = ["super-plan", "super-board", "super-build", "super-qa", "super-review", "super-collect", "visual", "git-sync", "ui-refine-loop", "pr-security-review"]
 OLD_SKILL_DIRS = ["super-refine", "cleanup-wt", "arch-loop"]
-BIN = ["super-board-project-verifier.py", "super-board-skills-ready.py", "super-board-host.sh", "super-board-codex-wave.sh", "super-board-lane.sh", "super-board-codex-lane.sh", "super-board-calibration.py", "super-board-verification-ready.py", "super-board-github-read.py", "super-board-collect-state.py", "super-board-run.sh", "super-board-gh-guard.sh", "super-board-card.sh", "super-board-status.py", "super-board-wave-plan.sh",
+BIN = ["super-board-project-verifier.py", "super-board-skills-ready.py", "super-board-host.sh", "super-board-hybrid-router.py", "super-board-codex-wave.sh", "super-board-lane.sh", "super-board-codex-lane.sh", "super-board-calibration.py", "super-board-verification-ready.py", "super-board-github-read.py", "super-board-collect-state.py", "super-board-run.sh", "super-board-gh-guard.sh", "super-board-card.sh", "super-board-status.py", "super-board-wave-plan.sh",
        "super-board-deps.sh", "super-board-preflight.sh", "super-board-merge-gate.sh",
        "super-board-merge-policy.py", "super-board-approval.py", "super-board-env-check.sh", "super-board-agents-md.py",
        "super-board-settings.py", "super-board-setup.py", "super-board-usage.sh", "super-board-pr-body.sh",
@@ -993,6 +994,131 @@ def flag(argv, name, default=None):
     return default
 
 
+def detect_stack(root):
+    """Auto-detect stack_profile and recommended verify_commands from repo files."""
+    signals = []
+    py_dirs = []
+    ts_dirs = []
+    has_fastapi = False
+    has_streamlit = False
+    has_nextjs_react = False
+
+    scan_dirs = [""] + [
+        d for d in ("backend", "api", "server", "frontend", "web", "client", "app")
+        if os.path.isdir(os.path.join(root, d))
+    ]
+
+    for rel in scan_dirs:
+        base = os.path.join(root, rel) if rel else root
+        prefix = f"{rel}/" if rel else ""
+
+        py_text = ""
+        py_found = False
+        for fname in ("pyproject.toml", "requirements.txt", "setup.py", "uv.lock", "poetry.lock"):
+            fpath = os.path.join(base, fname)
+            if os.path.isfile(fpath):
+                py_found = True
+                signals.append(f"{prefix}{fname}")
+                if fname in ("pyproject.toml", "requirements.txt", "setup.py"):
+                    try:
+                        py_text += "\n" + open(fpath, encoding="utf-8", errors="ignore").read().lower()
+                    except OSError:
+                        pass
+        if os.path.isfile(os.path.join(base, "streamlit_app.py")) or os.path.isfile(os.path.join(base, ".streamlit", "config.toml")):
+            py_found = True
+            has_streamlit = True
+            signals.append(f"{prefix}streamlit")
+        if py_found:
+            py_dirs.append(rel)
+            if re.search(r"\b(fastapi|uvicorn|starlette)\b", py_text):
+                has_fastapi = True
+                signals.append(f"{prefix}dep:fastapi")
+            if re.search(r"\bstreamlit\b", py_text):
+                has_streamlit = True
+                signals.append(f"{prefix}dep:streamlit")
+
+        pkg_path = os.path.join(base, "package.json")
+        if os.path.isfile(pkg_path):
+            ts_dirs.append(rel)
+            signals.append(f"{prefix}package.json")
+            pkg = load_json(pkg_path) or {}
+            deps = {}
+            for key in ("dependencies", "devDependencies", "peerDependencies"):
+                val = pkg.get(key)
+                if isinstance(val, dict):
+                    deps.update(val)
+            scripts = pkg.get("scripts") if isinstance(pkg.get("scripts"), dict) else {}
+            if any(k in deps for k in ("next", "react", "react-dom", "typescript")) or os.path.isfile(os.path.join(base, "tsconfig.json")):
+                has_nextjs_react = True
+                for dep_name in ("next", "react", "typescript"):
+                    if dep_name in deps:
+                        signals.append(f"{prefix}dep:{dep_name}")
+            if scripts:
+                signals.append(f"{prefix}scripts:{','.join(sorted(scripts.keys())[:6])}")
+
+    backend_profile = "python-fastapi" if (has_fastapi or (py_dirs and not has_streamlit)) else None
+    frontend_profile = "ts-nextjs-react" if has_nextjs_react else ("streamlit" if has_streamlit else None)
+
+    if backend_profile and frontend_profile and (has_fastapi or has_nextjs_react):
+        if has_fastapi and (has_nextjs_react or has_streamlit):
+            profile = "fullstack"
+        elif has_nextjs_react and py_dirs:
+            profile = "fullstack"
+        else:
+            profile = frontend_profile
+    elif has_fastapi:
+        profile = "python-fastapi"
+    elif has_streamlit:
+        profile = "streamlit"
+    elif has_nextjs_react:
+        profile = "ts-nextjs-react"
+    elif py_dirs:
+        profile = "python-fastapi"
+    else:
+        profile = "generic"
+
+    verify_commands = []
+    test_mechanics = []
+    if py_dirs:
+        py_rel = py_dirs[0]
+        py_cmd = "ruff check . && pytest"
+        verify_commands.append(f"cd {py_rel} && {py_cmd}" if py_rel else py_cmd)
+        test_mechanics.append("pytest")
+        if has_streamlit:
+            test_mechanics.append("streamlit-apptest")
+    if ts_dirs:
+        ts_rel = ts_dirs[0]
+        pkg = load_json(os.path.join(root, ts_rel, "package.json") if ts_rel else os.path.join(root, "package.json")) or {}
+        scripts = pkg.get("scripts") if isinstance(pkg.get("scripts"), dict) else {}
+        parts = []
+        if "typecheck" in scripts:
+            parts.append("npm run typecheck")
+        if "lint" in scripts:
+            parts.append("npm run lint")
+        if "test" in scripts:
+            parts.append("npm test")
+        if "build" in scripts:
+            parts.append("npm run build")
+        ts_cmd = " && ".join(parts) if parts else "npm test"
+        verify_commands.append(f"cd {ts_rel} && {ts_cmd}" if ts_rel else ts_cmd)
+        test_mechanics.extend(["vitest", "playwright-best-practices"])
+    elif has_streamlit:
+        test_mechanics.append("playwright-best-practices")
+
+    # Deduplicate while preserving order
+    test_mechanics = list(dict.fromkeys(test_mechanics))
+    return {
+        "stack_profile": profile,
+        "stack": {
+            "backend": backend_profile,
+            "frontend": frontend_profile,
+        },
+        "signals": list(dict.fromkeys(signals)),
+        "verify_commands": verify_commands,
+        "test_mechanics": test_mechanics,
+    }
+
+
 def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
@@ -1026,6 +1152,8 @@ def main(argv):
             return out(names(root))
         if cmd == "branch":
             return out(branch(root))
+        if cmd == "detect-stack":
+            return out(detect_stack(root))
         if cmd == "board-rank":
             owner = flag(rest, "--owner")
             if not owner:

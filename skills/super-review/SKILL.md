@@ -68,14 +68,7 @@ If the input is ambiguous, default to reviewing the current branch against its u
      diff adds that looks shallow.
    - Scope is the diff, **never the whole codebase**. A hot spot three modules away
      is not this PR's problem.
-   - Check app-specific conventions from the nearest `CLAUDE.md` / `AGENTS.md`, especially:
-     - `clock.now()` instead of `new Date()`;
-     - services own business logic, repositories own data access;
-     - job handlers own outer transactions;
-     - money uses `numeric(12,2)`;
-     - calendar days use `date`, not `timestamptz`;
-     - structured `AppError({ error_code, context })`;
-     - jsonb writes are Zod-validated.
+   - Check project-specific conventions from the nearest `CLAUDE.md` / `AGENTS.md` and the active `stack_profile` in config (e.g., architecture layer boundaries, typed error handling, schema/Pydantic/Zod validation at boundaries, migration safety, and linting/typecheck standards).
 
 3. **Classify findings** — every finding gets a **class** (what kind of problem) and a
    **severity** (does it block). Class:
@@ -147,7 +140,7 @@ remembers"); R-ids never change.
 Did: <scope reviewed · base · verification command + result>
 ✅ Done: <prior findings fixed, hypotheses that held — each with file:line or command>
 ❌ Not done: <open findings by id, or what you could not verify and why>   (omit when nothing)
-Next: <builder | qa | Eric | none>
+Next: <builder | qa | <owner_handle> | none>
 
 | ID | Owner | Class | Where | Finding | Status |
 |---|---|---|---|---|---|
@@ -158,18 +151,18 @@ Next: <builder | qa | Eric | none>
 ```
 
 - Owner: `builder` (Super Build) · `qa` (Super QA) · `ui` (UI ticket; a human runs
-  `/ui-refine-loop`) · `Eric` (human gate).
+  `/ui-refine-loop`) · `<owner_handle>` (human gate; from config `owner_handle` or `project.owner`).
 - Mark `blocker` or `should fix` in the Finding cell. Over-engineering is always `should fix`.
 - Deepening opportunities filed with `super-review-file-refactor.sh` get a row with Status
   `filed #<issue>`.
-- Human gates: the header says `🙋 human-gated` and `Next: Eric`; the decision goes in a row.
+- Human gates: the header says `🙋 human-gated` and `Next: <owner_handle>`; the decision goes in a row.
 
 For short summaries (wave reports), keep it phone-friendly:
 
 ```markdown
 [reviewer] [report] 🛑 blocked · PR #123
 Did: `npm test -- --run imports` green
-❌ Not done: R1 functional bug → qa · R2 schema decision → Eric
+❌ Not done: R1 functional bug → qa · R2 schema decision → <owner_handle>
 Next: qa
 ```
 

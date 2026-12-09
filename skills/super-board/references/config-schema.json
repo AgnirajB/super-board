@@ -31,12 +31,36 @@
   // only; the dispatcher refuses to run (exit 78) unless set here.
   "worker_backend": "workflow",
 
-  // Agent host this project runs on: "claude" | "codex" | "opencode". Separate from
+  // Agent host this project runs on: "claude" | "codex" | "opencode" | "gemini" | "hybrid". Separate from
   // worker_backend. Onboard and setup's fix ALWAYS write it (setup fills a missing key
   // from --host and never replaces a set one); setup's check flags any other value.
   // `super-board-host.sh --config <this file>` uses it only when SUPER_BOARD_HOST and
-  // every env sign (Codex ids, OPENCODE, CLAUDECODE) are absent. See docs/hosts.md.
+  // every env sign (Codex ids, OPENCODE, GEMINI_CLI, ANTIGRAVITY_SESSION, CLAUDECODE) are absent. See docs/hosts.md.
   "host": "claude",
+
+  // Optional human owner handle for `Next: <owner_handle>` handoffs (falls back to project.owner).
+  "owner_handle": null,
+
+  // Optional stack profile detected by `super-board-setup.py detect-stack`:
+  // "python-fastapi" | "ts-nextjs-react" | "streamlit" | "fullstack" | "generic"
+  // See references/stack-profiles.json.
+  "stack_profile": "generic",
+  "stack": { "backend": null, "frontend": null },
+
+  // Optional per-lane hybrid routing used by `super-board-hybrid-router.py`.
+  "hybrid_routing": {
+    "default_host": "claude",
+    "fallback_host": null,
+    "lanes": {}
+  },
+
+  // Optional per-host model ladder overrides (low/medium/high).
+  "models": {},
+
+  // Optional QA runtime settings (pluggable auth bootstrap: none | script | env-login | supabase).
+  "qa": {
+    "auth_bootstrap": { "strategy": "none", "script": null }
+  },
 
   // Optional post-completion adapter; never bundles or installs the external skill.
   // Runs only after selected work is verified merged and no work/approvals remain.
