@@ -26,6 +26,7 @@ Pick the path by what you have. Every path ends in tickets. Then the number of t
 
 On super-board, the tickets go to **Backlog**. Run `/super-board lint`, move the good ones to **Ready**, then `/super-board run`.
 
-## 3. Deploy
+## 3. Deploy & Calibrate
 
-super-deploy is planned. It is not built yet.
+- `/super-deploy` verifies `staging`, runs smoke/health checks, and opens a human-gated promotion PR (`staging → main`).
+- `/super-calibrate` optionally refines whitelisted `SKILL.md` files from verified post-run receipts (`calibration.enabled: true`).

@@ -11,6 +11,8 @@ so step 1 (Checks) can say "Fixed for you" without asking anything.
     super-board-setup.py names   [--root DIR]                          two board-name suggestions
     super-board-setup.py branch  [--root DIR]                          branches, deploy source, recommendation
     super-board-setup.py detect-stack [--root DIR]                     auto-detect stack profile & verify commands
+    super-board-setup.py autonomy-preset <config.json> --mode <bootstrap|steady-state> [--allow-main] [--dry-run]
+                                                                       apply graduated autonomy merge policy
     super-board-setup.py board-rank    --owner O                       the user's boards, best column match first
     super-board-setup.py board-migrate (--config C | --owner O --number N --repo R) [--qa-all] [--prune-empty] [--root DIR] [--dry-run]
                                                                        columns + labels + Skipped → Done
@@ -72,9 +74,9 @@ OLD_LABELS = {
     "bug-fix": "bug", "bugfix": "bug", "type:bug": "bug", "kind:bug": "bug",
     "qa-only": "qa", "type:qa": "qa", "kind:qa": "qa",
 }
-SKILLS = ["super-plan", "super-board", "super-build", "super-qa", "super-review", "super-collect", "visual", "git-sync", "ui-refine-loop", "pr-security-review"]
+SKILLS = ["super-plan", "super-board", "super-build", "super-qa", "super-review", "super-collect", "super-deploy", "super-calibrate", "visual", "git-sync", "ui-refine-loop", "pr-security-review"]
 OLD_SKILL_DIRS = ["super-refine", "cleanup-wt", "arch-loop"]
-BIN = ["super-board-project-verifier.py", "super-board-skills-ready.py", "super-board-host.sh", "super-board-hybrid-router.py", "super-board-codex-wave.sh", "super-board-lane.sh", "super-board-codex-lane.sh", "super-board-calibration.py", "super-board-verification-ready.py", "super-board-github-read.py", "super-board-collect-state.py", "super-board-run.sh", "super-board-gh-guard.sh", "super-board-card.sh", "super-board-status.py", "super-board-wave-plan.sh",
+BIN = ["super-board-project-verifier.py", "super-board-skills-ready.py", "super-board-host.sh", "super-board-hybrid-router.py", "super-board-wave-dispatch.py", "super-board-codex-wave.sh", "super-board-lane.sh", "super-board-codex-lane.sh", "super-board-calibration.py", "super-board-verification-ready.py", "super-board-github-read.py", "super-board-collect-state.py", "super-board-run.sh", "super-board-gh-guard.sh", "super-board-card.sh", "super-board-status.py", "super-board-wave-plan.sh",
        "super-board-deps.sh", "super-board-preflight.sh", "super-board-merge-gate.sh",
        "super-board-merge-policy.py", "super-board-approval.py", "super-board-env-check.sh", "super-board-agents-md.py",
        "super-board-settings.py", "super-board-setup.py", "super-board-usage.sh", "super-board-pr-body.sh",
@@ -1119,6 +1121,29 @@ def detect_stack(root):
     }
 
 
+def apply_autonomy_preset(cfg, mode, allow_main=False):
+    """Apply graduated branch-based autonomy preset (bootstrap vs steady-state)."""
+    if mode not in ("bootstrap", "steady-state"):
+        raise ValueError("mode must be bootstrap or steady-state")
+    new = json.loads(json.dumps(cfg if isinstance(cfg, dict) else {}))
+    base = new.get("base_branch") or "staging"
+    if mode == "steady-state" and base in ("main", "master") and not allow_main:
+        base = "staging"
+    new["base_branch"] = base
+    new["human_approves_merge"] = False
+    mp = dict(new.get("merge_policy") or {})
+    mp["default"] = "human" if mode == "bootstrap" else "auto"
+    mp.setdefault("auto_max_lines", 400)
+    new["merge_policy"] = mp
+    new["autonomy_mode"] = mode
+    return new, {
+        "mode": mode,
+        "base_branch": base,
+        "merge_default": mp["default"],
+        "auto_max_lines": mp["auto_max_lines"],
+    }
+
+
 def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
@@ -1154,6 +1179,15 @@ def main(argv):
             return out(branch(root))
         if cmd == "detect-stack":
             return out(detect_stack(root))
+        if cmd == "autonomy-preset":
+            path = rest[0] if rest and not rest[0].startswith("-") else None
+            mode = flag(rest, "--mode")
+            if not path or not mode:
+                return 64
+            new, summary = apply_autonomy_preset(load_json(path) or {}, mode, "--allow-main" in rest)
+            if not dry:
+                write_json(path, new)
+            return out({"config": path, "written": not dry, **summary})
         if cmd == "board-rank":
             owner = flag(rest, "--owner")
             if not owner:
